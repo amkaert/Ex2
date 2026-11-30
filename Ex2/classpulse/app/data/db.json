@@ -1,0 +1,71 @@
+{
+  "sessions": [
+    {
+      "id": 1,
+      "title": "Lec-1",
+      "startedAt": "2026-11-17T14:54:23.110Z",
+      "headcount": 15
+    },
+    {
+      "id": 2,
+      "title": "lec",
+      "startedAt": "2026-11-17T17:47:29.121Z",
+      "headcount": null
+    }
+  ],
+  "attendance": [
+    {
+      "sessionId": 1,
+      "studentId": "1",
+      "deviceId": "d21a5fa5-121e-4fa5-b9fa-ea95eb0f91dc",
+      "method": "qr",
+      "time": "2026-11-17T14:54:38.327Z"
+    },
+    {
+      "sessionId": 2,
+      "studentId": "1",
+      "deviceId": "d21a5fa5-121e-4fa5-b9fa-ea95eb0f91dc",
+      "method": "qr",
+      "time": "2026-11-17T17:47:54.804Z"
+    }
+  ],
+  "comments": [
+    {
+      "id": 1,
+      "sessionId": 1,
+      "text": "תחזור שוב על הנק האחרונה בבקשה",
+      "name": "סטודנט 01",
+      "type": "question",
+      "read": true,
+      "time": "2026-11-17T14:56:15.003Z"
+    },
+    {
+      "id": 2,
+      "sessionId": 2,
+      "text": "HIII",
+      "name": "סטודנט 01",
+      "type": "question",
+      "read": false,
+      "time": "2026-11-17T17:48:22.254Z"
+    }
+  ],
+  "polls": [
+    {
+      "id": 1,
+      "sessionId": 1,
+      "question": "האם הכל מובן ??",
+      "options": [
+        "כן , ברור",
+        "אשמח שתסביר שוב"
+      ],
+      "open": false
+    }
+  ],
+  "votes": [
+    {
+      "pollId": 1,
+      "option": 0,
+      "deviceId": "d21a5fa5-121e-4fa5-b9fa-ea95eb0f91dc"
+    }
+  ]
+}

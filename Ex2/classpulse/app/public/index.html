@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b3fd6">
+<title>ClassPulse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Rubik:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="student">
+
+<header class="hero">
+  <div class="hero-in">
+    <div class="brand">
+      <div class="brand-mark" id="logo"></div>
+      <div>
+        <div class="brand-name">ClassPulse</div>
+        <div class="brand-sub"><b id="sessionTitle">מתחבר…</b></div>
+      </div>
+    </div>
+    <span class="tag hidden" id="liveTag"><span class="dot live"></span>פעיל</span>
+  </div>
+</header>
+
+<main class="page narrow lift">
+
+  <!-- 1. attendance -->
+  <section class="card" aria-labelledby="attTitle">
+    <div id="checkinForm">
+      <div class="card-head">
+        <div class="card-title"><span class="num">1</span><h2 id="attTitle">רישום נוכחות</h2></div>
+      </div>
+      <div id="checkinNotice" class="field"></div>
+
+      <div class="field">
+        <label class="lbl" for="nameSearch">השם שלך</label>
+        <div id="pickedBox" class="picked hidden">
+          <div class="row"><span class="avatar" id="pickedAvatar"></span><span id="pickedName"></span></div>
+          <button class="link" id="changeName" type="button">שינוי</button>
+        </div>
+        <div id="searchBox">
+          <input class="input" id="nameSearch" placeholder="הקלידו את השם שלכם" autocomplete="off" autocapitalize="words" spellcheck="false">
+          <div class="names hidden" id="nameList"></div>
+        </div>
+      </div>
+
+      <div class="field" id="codeField">
+        <label class="lbl" for="code">הקוד שמופיע על מסך הכיתה</label>
+        <input class="input code-input" id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••" autocomplete="off">
+      </div>
+
+      <button class="btn big block" id="checkinBtn" type="button">אני כאן</button>
+    </div>
+
+    <div id="checkinDone" class="done hidden">
+      <div class="check" id="checkIcon"></div>
+      <h2>הנוכחות נרשמה</h2>
+      <p class="hint" id="doneText" style="margin-top:4px"></p>
+    </div>
+  </section>
+
+  <!-- 2. poll (appears when the lecturer asks something) -->
+  <section class="card stack hidden" id="pollCard" aria-live="polite">
+    <div class="card-head">
+      <div class="card-title"><span class="num">?</span><h2>סקר מהיר</h2></div>
+      <span class="tag ok"><span class="dot live"></span>פעיל</span>
+    </div>
+    <div class="question"><span class="eyebrow">שאלה מהמרצה</span><p id="pollQuestion"></p></div>
+    <div id="pollOptions"></div>
+  </section>
+
+  <!-- 3. comment -->
+  <section class="card stack" aria-labelledby="comTitle">
+    <div class="card-head">
+      <div class="card-title"><span class="num">2</span><h2 id="comTitle">שאלה או הצעה</h2></div>
+      <div class="seg" role="group" aria-label="סוג ההודעה">
+        <button type="button" data-type="question" aria-pressed="true">שאלה</button>
+        <button type="button" data-type="suggestion" aria-pressed="false">הצעה</button>
+      </div>
+    </div>
+    <label class="sr" for="comment">ההודעה שלך</label>
+    <textarea class="input" id="comment" maxlength="500" placeholder="מה לא היה ברור? מה יעזור לכם?"></textarea>
+    <div class="between" style="margin:10px 0 12px">
+      <label class="switch"><input type="checkbox" id="anon"> שליחה אנונימית</label>
+      <span class="hint" id="commentCount">0 / 500</span>
+    </div>
+    <button class="btn soft block" id="commentBtn" type="button">שליחה למרצה</button>
+  </section>
+
+  <p class="footnote">ClassPulse · מבוא להנדסת תוכנה</p>
+</main>
+
+<div id="toasts"></div>
+
+<script src="ui.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+let sessionId = Number(params.get('s')) || null;
+let students = [];
+let picked = null;
+let ticket = null;
+let commentType = 'question';
+let shownPollId = null;
+let lectureKey = ''; // lecture number + start time: a reset server that reuses number 1 is still a new lecture
+let votedPolls = [];
+
+// One random id per phone: a simple "one phone = one student" rule, not real security.
+let deviceId = localStorage.getItem('deviceId');
+if (!deviceId) {
+  deviceId = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now();
+  localStorage.setItem('deviceId', deviceId);
+}
+
+$('logo').appendChild(icon('pulse'));
+$('checkIcon').appendChild(icon('check'));
+
+async function api(path, body) {
+  const res = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'משהו השתבש');
+  return data;
+}
+
+function notice(kind, text) {
+  $('checkinNotice').replaceChildren(...(text ? [banner(kind, text)] : []));
+}
+
+// ---------- start ----------
+async function init() {
+  const [list, current] = await Promise.all([api('/api/students'), api('/api/sessions/current')]);
+  students = list;
+  if (!sessionId && current) sessionId = current.id;
+
+  if (!sessionId) {
+    $('sessionTitle').textContent = 'אין הרצאה פתוחה';
+    notice('warn', 'אין הרצאה פתוחה כרגע. חכו שהמרצה יציג את קוד ה-QR.');
+    $('checkinBtn').disabled = true;
+    return;
+  }
+  $('sessionTitle').textContent = current && current.id === sessionId ? current.title : 'הרצאה';
+  $('liveTag').classList.remove('hidden');
+
+  lectureKey = sessionId + ':' + (current && current.id === sessionId ? current.startedAt : '');
+  votedPolls = JSON.parse(localStorage.getItem('votedPolls:' + lectureKey) || '[]');
+  const saved = JSON.parse(localStorage.getItem('checkedIn:' + lectureKey) || 'null');
+  if (saved) return showDone(saved.name, saved.time);
+
+  const last = students.find((s) => s.id === localStorage.getItem('studentId'));
+  if (last) pick(last);
+
+  // Scanned the QR: swap the 30-second code for a ticket, so there is no rush to find the name.
+  if (params.get('c')) {
+    try {
+      ticket = (await api('/api/ticket', { sessionId, code: params.get('c'), deviceId })).ticket;
+      $('codeField').classList.add('hidden');
+      notice('ok', 'קוד ה-QR התקבל. בחרו את השם שלכם כדי לסיים.');
+    } catch (e) {
+      notice('warn', 'תוקף קוד ה-QR פג. הקלידו את 4 הספרות שעל מסך הכיתה.');
+    }
+    history.replaceState(null, '', location.pathname + '?s=' + sessionId);
+  }
+  pollLoop();
+}
+
+// ---------- name picker ----------
+function pick(student) {
+  picked = student;
+  $('pickedName').textContent = student.name;
+  $('pickedAvatar').textContent = initials(student.name);
+  $('pickedBox').classList.remove('hidden');
+  $('searchBox').classList.add('hidden');
+}
+$('changeName').onclick = () => {
+  picked = null;
+  $('pickedBox').classList.add('hidden');
+  $('searchBox').classList.remove('hidden');
+  $('nameSearch').value = '';
+  $('nameSearch').focus();
+};
+function showNames() {
+  const q = $('nameSearch').value.trim().toLowerCase();
+  const matches = students.filter((s) => s.name.toLowerCase().includes(q)).slice(0, 40);
+  $('nameList').classList.remove('hidden');
+  $('nameList').replaceChildren(...(matches.length
+    ? matches.map((s) => el('button', { type: 'button', text: s.name, onclick: () => pick(s) }))
+    : [el('div', { class: 'none', text: 'השם לא נמצא ברשימת הכיתה.' })]));
+}
+$('nameSearch').addEventListener('input', showNames);
+$('nameSearch').addEventListener('focus', showNames);
+
+// ---------- check-in ----------
+$('code').addEventListener('input', () => { $('code').value = $('code').value.replace(/\D/g, ''); });
+
+$('checkinBtn').onclick = async () => {
+  if (!picked) return notice('bad', 'קודם בחרו את השם שלכם מהרשימה.');
+  const code = $('code').value.trim();
+  if (!ticket && code.length !== 4) return notice('bad', 'הקלידו את הקוד בן 4 הספרות שעל מסך הכיתה.');
+  $('checkinBtn').disabled = true;
+  try {
+    const r = await api('/api/checkin', { sessionId, studentId: picked.id, deviceId, ...(ticket ? { ticket } : { code }) });
+    localStorage.setItem('studentId', picked.id);
+    localStorage.setItem('checkedIn:' + lectureKey, JSON.stringify({ name: r.student.name, time: r.time }));
+    showDone(r.student.name, r.time);
+  } catch (e) {
+    if (ticket && /קוד/.test(e.message)) { // the ticket ran out: fall back to typing the code
+      ticket = null;
+      $('codeField').classList.remove('hidden');
+    }
+    notice('bad', e.message + '.');
+    $('checkinBtn').disabled = false;
+  }
+};
+
+function showDone(name, time) {
+  picked = picked || students.find((s) => s.name === name) || null;
+  $('checkinForm').classList.add('hidden');
+  $('checkinDone').classList.remove('hidden');
+  $('doneText').textContent = name + ' · ' + clock(time);
+  pollLoop();
+}
+
+// ---------- poll ----------
+let pollTimer = null;
+async function pollLoop() {
+  clearTimeout(pollTimer);
+  try {
+    const poll = await api('/api/polls/active?sessionId=' + sessionId);
+    if (poll && !votedPolls.includes(poll.id)) showPoll(poll);
+    else if (!poll || shownPollId !== poll.id) { $('pollCard').classList.add('hidden'); shownPollId = null; }
+  } catch (e) { /* network hiccup: try again on the next round */ }
+  pollTimer = setTimeout(pollLoop, 4000);
+}
+
+function showPoll(poll) {
+  if (shownPollId === poll.id) return;
+  shownPollId = poll.id;
+  $('pollQuestion').textContent = poll.question;
+  $('pollOptions').replaceChildren(...poll.options.map((text, i) =>
+    el('button', { class: 'choice', type: 'button', text, onclick: () => vote(poll, i) })));
+  $('pollCard').classList.remove('hidden');
+}
+
+async function vote(poll, option) {
+  try {
+    const results = await api('/api/polls/' + poll.id + '/vote', { option, deviceId });
+    votedPolls.push(poll.id);
+    localStorage.setItem('votedPolls:' + lectureKey, JSON.stringify(votedPolls));
+    $('pollOptions').replaceChildren(
+      banner('ok', 'התשובה שלך נקלטה. כך ענתה הכיתה עד עכשיו:'),
+      el('div', { class: 'bars', style: 'margin-top:12px' }, ...results.options.map((o, i) => {
+        const pct = results.total ? Math.round((100 * o.votes) / results.total) : 0;
+        const fill = el('i');
+        fill.style.width = pct + '%';
+        return el('div', {},
+          el('div', { class: 'bar-top' + (i === option ? ' win' : '') }, el('span', { text: o.text + (i === option ? ' (הבחירה שלך)' : '') }), el('span', { text: pct + '%' })),
+          el('div', { class: 'meter tall' }, fill));
+      })));
+  } catch (e) { toast(e.message, true); }
+}
+
+// ---------- comment ----------
+document.querySelectorAll('.seg button').forEach((b) => {
+  b.onclick = () => {
+    commentType = b.dataset.type;
+    document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    $('comment').placeholder = commentType === 'question' ? 'מה לא היה ברור? מה יעזור לכם?' : 'רעיון לשיפור ההרצאה';
+  };
+});
+$('comment').addEventListener('input', () => { $('commentCount').textContent = $('comment').value.length + ' / 500'; });
+
+$('commentBtn').onclick = async () => {
+  if (!$('comment').value.trim()) return toast('כתבו משהו קודם', true);
+  $('commentBtn').disabled = true;
+  try {
+    await api('/api/comments', {
+      sessionId,
+      text: $('comment').value,
+      type: commentType,
+      name: $('anon').checked || !picked ? '' : picked.name,
+    });
+    $('comment').value = '';
+    $('commentCount').textContent = '0 / 500';
+    toast('נשלח למרצה');
+  } catch (e) { toast(e.message, true); }
+  $('commentBtn').disabled = false;
+};
+
+init().catch((e) => {
+  $('sessionTitle').textContent = 'אין חיבור';
+  notice('bad', 'אין חיבור ל-ClassPulse. בדקו את החיבור לאינטרנט וטענו את הדף מחדש.');
+});
+</script>
+</body>
+</html>

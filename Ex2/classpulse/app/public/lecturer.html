@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b3fd6">
+<title>ClassPulse · מרצה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Rubik:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ sign in ============ -->
+<div class="gate" id="gate">
+  <form class="card" id="gateForm">
+    <div class="brand">
+      <div class="brand-mark" data-icon="pulse"></div>
+      <div><div class="brand-name">ClassPulse</div><div class="brand-sub">לוח בקרה למרצה</div></div>
+    </div>
+    <h1>פתיחת הרצאה</h1>
+    <p class="hint" style="margin-bottom:18px">נוכחות, סקרים ושאלות במסך אחד.</p>
+    <div class="field">
+      <label class="lbl" for="pin">קוד מרצה (PIN)</label>
+      <input class="input" id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN">
+    </div>
+    <div class="field">
+      <label class="lbl" for="title">שם ההרצאה</label>
+      <input class="input" id="title" maxlength="100" placeholder="למשל: הרצאה 5 · תבניות עיצוב">
+    </div>
+    <div id="gateMsg" class="field"></div>
+    <button class="btn block" type="submit">התחלת הרצאה חדשה</button>
+    <button class="btn plain block" type="button" id="resumeBtn" style="margin-top:8px">המשך ההרצאה האחרונה</button>
+  </form>
+</div>
+
+<!-- ============ dashboard ============ -->
+<div id="app" class="hidden">
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="brand-mark" data-icon="pulse"></div>
+      <div style="min-width:0">
+        <div class="row"><span class="brand-name">ClassPulse</span><span class="tag">מרצה</span></div>
+        <div class="brand-sub"><span class="dot live"></span><b id="sessionTitle"></b><span id="sessionDate"></span></div>
+      </div>
+    </div>
+    <div class="actions">
+      <div class="pill counter">
+        <div>
+          <div><b id="hdrCount">0</b> / <span id="hdrTotal">0</span> נרשמו</div>
+          <div class="meter"><i id="hdrMeter"></i></div>
+        </div>
+      </div>
+      <button class="pill warn" id="aiPill" type="button" title="חיבור מודל ה-AI לסיכומים ולבדיקות">
+        <span class="dot warn" id="aiDot"></span><span id="aiLabel">AI: לא מחובר</span>
+      </button>
+      <button class="btn" id="exportBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        ייצוא לאקסל
+      </button>
+      <button class="icon-btn" id="leaveBtn" type="button" title="סגירת הלוח ופתיחת הרצאה אחרת" aria-label="פתיחת הרצאה אחרת">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <div class="section-label">הכיתה עכשיו</div>
+  <div class="grid three">
+
+    <!-- 1 attendance -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="num">1</span><h2>נוכחות</h2></div>
+        <button class="link" id="projectorBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M4 4l5 5m11-1V4h-4m4 0l-5 5M4 16v4h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+          תצוגת מקרן
+        </button>
+      </div>
+      <div class="card-body">
+        <div class="join">
+          <div class="qr" id="qrSmall" title="פתיחת תצוגת המקרן"></div>
+          <div class="grow" style="min-width:0">
+            <span class="eyebrow">קוד נוכחות</span>
+            <div class="code" id="code">····</div>
+            <div class="countdown" title="הקוד מתחלף כל 30 שניות"><i id="cdSmall"></i></div>
+            <button class="copy" id="copyBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+              <span id="joinUrl" dir="ltr"></span>
+            </button>
+          </div>
+        </div>
+
+        <div style="margin-top:16px">
+          <div class="between" style="margin-bottom:6px">
+            <label class="lbl" for="headcount" style="margin:0">אנשים בחדר</label>
+            <span class="hint" id="latest"></span>
+          </div>
+          <div class="row">
+            <div class="suffix grow"><input class="input" id="headcount" type="number" min="0" max="500" placeholder="0"><span>אנשים</span></div>
+            <button class="btn soft" id="headcountBtn" type="button">שמירת הספירה</button>
+          </div>
+          <div id="mismatch" style="margin-top:10px"></div>
+        </div>
+      </div>
+
+      <div class="fold">
+        <button class="fold-head" id="photoToggle" type="button" aria-expanded="true" aria-controls="photoPanel">
+          <span class="row">ספירה מתמונה <span class="tag grey">בטא</span></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+        <div id="photoPanel">
+          <div class="drop">
+            <div class="thumb" id="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.9a2 2 0 001.7-.9l.8-1.2A2 2 0 0110.1 4h3.8a2 2 0 011.7.9l.8 1.2a2 2 0 001.7.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg></div>
+            <div class="grow">
+              <p class="hint" id="photoName" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">צלמו את הכיתה</p>
+              <label class="link" style="cursor:pointer">בחירת תמונה<input class="sr" id="photoInput" type="file" accept="image/*"></label>
+            </div>
+          </div>
+          <div id="photoNote"><p class="hint">התמונה מנותחת בדפדפן הזה ולא נשלחת לשום מקום.</p></div>
+          <div id="photoPreview" class="preview hidden" title="כל מסגרת היא אדם אחד שנספר"></div>
+          <button class="link hidden" id="aiCountBtn" type="button" style="margin-top:10px">ספירה חוזרת עם AI (שולח את התמונה לספק ה-AI)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 poll -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="num">2</span><h2>סקר מהיר</h2></div>
+        <span class="tag grey" id="pollBadge">טיוטה</span>
+      </div>
+      <div class="card-body">
+        <div id="pollBuilder">
+          <div class="field">
+            <label class="lbl" for="pollQ">שאלה</label>
+            <input class="input" id="pollQ" maxlength="200" placeholder="למשל: האם דיאגרמת הרצף הייתה ברורה?">
+          </div>
+          <div class="between" style="margin-bottom:6px">
+            <span class="lbl" style="margin:0">אפשרויות (2 עד 6)</span>
+            <button class="link" id="addOpt" type="button">+ הוספת אפשרות</button>
+          </div>
+          <div id="pollOpts"></div>
+        </div>
+        <div id="pollLive" class="hidden">
+          <div class="question"><span class="eyebrow">השאלה שמופיעה בטלפונים</span><p id="liveQ"></p></div>
+          <div class="bars" id="liveBars"></div>
+          <p class="hint" style="margin-top:12px">תשובות: <b id="liveTotal" style="color:var(--ink)">0</b></p>
+        </div>
+      </div>
+      <div class="card-foot">
+        <button class="btn block" id="askBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+          שליחה לכיתה
+        </button>
+        <button class="btn plain block hidden" id="endBtn" type="button">סיום הסקר</button>
+        <button class="btn soft block hidden" id="newPollBtn" type="button">סקר חדש</button>
+      </div>
+    </section>
+
+    <!-- 3 comments -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="num">3</span><h2>שאלות והצעות</h2></div>
+        <span class="tag" id="unreadBadge" title="לא נקראו">0</span>
+      </div>
+      <div class="between" style="margin-bottom:12px">
+        <div class="seg" id="commentSeg" role="group" aria-label="סינון">
+          <button type="button" data-f="all" aria-pressed="true">הכל</button>
+          <button type="button" data-f="question" aria-pressed="false">שאלות</button>
+          <button type="button" data-f="unread" aria-pressed="false">לא נקראו</button>
+        </div>
+      </div>
+      <div class="card-body"><div class="feed scroll" id="feed"></div></div>
+      <div class="card-foot"><span>אפשר לשלוח בעילום שם</span><span class="row" style="color:var(--ok);font-weight:600"><span class="dot ok"></span>פעיל</span></div>
+    </section>
+  </div>
+
+  <div class="section-label">רשימת הכיתה</div>
+  <div class="grid">
+    <section class="card">
+      <div class="card-head" style="flex-wrap:wrap">
+        <div class="card-title"><span class="num">4</span><h2>מי כאן</h2></div>
+        <div class="row" style="flex-wrap:wrap">
+          <div class="seg" id="rosterSeg" role="group" aria-label="סינון">
+            <button type="button" data-f="all" aria-pressed="true">הכל</button>
+            <button type="button" data-f="in" aria-pressed="false">נוכחים</button>
+            <button type="button" data-f="out" aria-pressed="false">נעדרים</button>
+          </div>
+          <label class="sr" for="rosterSearch">חיפוש סטודנט</label>
+          <input class="input" id="rosterSearch" placeholder="חיפוש לפי שם" style="width:190px;padding:7px 12px">
+        </div>
+      </div>
+      <div class="roster scroll" id="roster"></div>
+      <div class="card-foot"><span>אפשר לסמן ידנית סטודנט שאין לו טלפון. בקובץ האקסל השורות האלה יופיעו כ„סומן ע״י המרצה“.</span><button class="link" id="csvBtn" type="button" style="white-space:nowrap">הורדה כ-CSV</button></div>
+    </section>
+  </div>
+
+  <div class="section-label">אחרי ההרצאה</div>
+  <div class="grid two">
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="num">5</span><h2>סיכום ההרצאה</h2></div>
+        <span class="hint" id="transcriptCount">0 תווים</span>
+      </div>
+      <div class="card-body">
+        <label class="sr" for="transcript">תמלול ההרצאה</label>
+        <textarea class="input" id="transcript" placeholder="הדביקו את תמלול ההרצאה (הטקסט של קובץ ה-vtt או ה-txt ש-Zoom או Meet שומרים עם ההקלטה)"></textarea>
+        <div class="output scroll hidden" id="summaryOut"></div>
+      </div>
+      <div class="card-foot">
+        <button class="link hidden" id="summaryCopy" type="button">העתקת הסיכום</button><span></span>
+        <button class="btn" id="summaryBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          יצירת סיכום
+        </button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="num">6</span><h2>בדיקת עבודות</h2></div>
+        <span class="hint" id="repoCount">0 / 6 מאגרים</span>
+      </div>
+      <div class="card-body">
+        <label class="sr" for="repos">קישורים למאגרי GitHub</label>
+        <textarea class="input mono" id="repos" dir="ltr" placeholder="https://github.com/student-a/project&#10;https://github.com/student-b/project"></textarea>
+        <div class="output scroll hidden" id="reviewOut"></div>
+      </div>
+      <div class="card-foot">
+        <button class="link hidden" id="reviewCopy" type="button">העתקת הבדיקה</button><span></span>
+        <button class="btn" id="reviewBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+          בדיקה והשוואה
+        </button>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+
+<!-- projector view -->
+<div class="modal hidden" id="projector" role="dialog" aria-modal="true" aria-label="תצוגת מקרן">
+  <div class="sheet projector">
+    <div class="between">
+      <span class="tag" id="projTitle"></span>
+      <button class="icon-btn" data-close type="button" aria-label="סגירה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <p class="hint" style="font-size:16px;margin-top:10px">סרקו עם מצלמת הטלפון כדי להירשם</p>
+    <div class="qr" id="qrBig"></div>
+    <div class="eyebrow">או היכנסו לכתובת והקלידו את הקוד</div>
+    <p class="url" id="projUrl" dir="ltr"></p>
+    <div class="code" id="codeBig">····</div>
+    <div class="countdown"><i id="cdBig"></i></div>
+    <p class="hint">נרשמו: <b id="projCount">0</b></p>
+  </div>
+</div>
+
+<!-- AI connection -->
+<div class="modal hidden" id="aiModal" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+  <form class="sheet" id="aiForm">
+    <div class="between" style="margin-bottom:6px">
+      <h3 id="aiTitle">חיבור מודל AI</h3>
+      <button class="icon-btn" data-close type="button" aria-label="סגירה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <p class="hint" style="margin-bottom:16px">משמש לסיכום ההרצאה ולבדיקת העבודות. כל ספק עם API תואם OpenAI יעבוד. המפתח נשמר רק בזיכרון השרת ונמחק כשהשרת מופעל מחדש.</p>
+    <div class="field"><label class="lbl" for="aiUrl">כתובת Chat completions</label><input class="input mono" id="aiUrl" placeholder="https://…/v1/chat/completions"></div>
+    <div class="field"><label class="lbl" for="aiModel">שם המודל</label><input class="input mono" id="aiModel" placeholder="שם המודל אצל הספק"></div>
+    <div class="field"><label class="lbl" for="aiKey">מפתח API</label><input class="input mono" id="aiKey" type="password" autocomplete="off" placeholder="השאירו ריק כדי לשמור את המפתח הנוכחי"></div>
+    <div id="aiMsg" class="field"></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn plain" data-close type="button">ביטול</button>
+      <button class="btn" type="submit">שמירה וחיבור</button>
+    </div>
+  </form>
+</div>
+
+<div id="toasts"></div>
+
+<script src="ui.js"></script>
+<script src="headcount.js"></script>
+<script>
+document.querySelectorAll('[data-icon]').forEach((n) => n.appendChild(icon(n.dataset.icon)));
+
+const WINDOW_MS = 30000;
+const state = {
+  pin: sessionStorage.getItem('pin') || '',
+  session: null,
+  code: '',
+  expiry: 0,
+  report: null,
+  comments: [],
+  commentFilter: 'all',
+  rosterFilter: 'all',
+  poll: null,
+  pollOptions: ['', ''],
+  ai: { configured: false },
+  seen: {},
+};
+
+async function api(path, body) {
+  const headers = { 'x-pin': state.pin };
+  const opts = body ? { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { headers };
+  const res = await fetch(path, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'משהו השתבש');
+  return data;
+}
+const base = () => '/api/sessions/' + state.session.id;
+
+// ============ sign in ============
+async function enter(startNew) {
+  state.pin = $('pin').value || state.pin;
+  try {
+    const session = startNew ? await api('/api/sessions', { title: $('title').value }) : await api('/api/sessions/current');
+    if (!session) throw new Error('עדיין אין הרצאה. התחילו הרצאה חדשה');
+    state.session = session;
+    state.report = await api(base() + '/attendance'); // also proves the PIN is right
+    sessionStorage.setItem('pin', state.pin);
+    $('gate').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    $('sessionTitle').textContent = session.title;
+    $('sessionDate').textContent = '· ' + new Date(session.startedAt).toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'short' });
+    $('projTitle').textContent = session.title;
+    $('joinUrl').textContent = location.host;
+    $('projUrl').textContent = location.host;
+    if (session.headcount !== null) $('headcount').value = session.headcount;
+    setAi(await api('/api/llm/status'));
+    const active = await api('/api/polls/active?sessionId=' + session.id);
+    if (active) showLivePoll(active);
+    renderPollBuilder();
+    refreshCode();
+    refresh();
+    setInterval(tick, 200);
+  } catch (e) {
+    sessionStorage.removeItem('pin');
+    $('gateMsg').replaceChildren(banner('bad', e.message + '.'));
+  }
+}
+$('gateForm').onsubmit = (ev) => { ev.preventDefault(); enter(true); };
+$('resumeBtn').onclick = () => enter(false);
+$('leaveBtn').onclick = () => { sessionStorage.removeItem('pin'); location.reload(); };
+if (state.pin) enter(false); // a page refresh keeps the lecturer signed in
+
+// ============ code + QR ============
+// The server computes the QR pattern; here it is drawn as one crisp SVG path.
+async function drawQr(node, size) {
+  try {
+    const text = location.origin + '/?s=' + state.session.id + '&c=' + state.code;
+    const { rows } = await api('/api/qr?text=' + encodeURIComponent(text));
+    const n = rows.length;
+    let d = '';
+    rows.forEach((row, y) => [...row].forEach((cell, x) => { if (cell === '1') d += 'M' + (x + 2) + ' ' + (y + 2) + 'h1v1h-1z'; }));
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + (n + 4) + ' ' + (n + 4)); // 2 modules of quiet zone on each side
+    svg.setAttribute('width', size);
+    svg.setAttribute('height', size);
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'קוד QR לרישום נוכחות');
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('fill', '#0f1730');
+    svg.appendChild(path);
+    node.replaceChildren(svg);
+  } catch (e) {
+    node.replaceChildren(el('div', { class: 'qr-fallback', text: 'ה-QR לא נטען. השתמשו בקוד.' }));
+  }
+}
+
+async function refreshCode() {
+  try {
+    const { code, expiresInMs } = await api(base() + '/code');
+    state.code = code;
+    state.expiry = Date.now() + expiresInMs;
+    $('code').textContent = code;
+    $('codeBig').textContent = code;
+    drawQr($('qrSmall'), 104);
+    if (!$('projector').classList.contains('hidden')) drawQr($('qrBig'), 300);
+    setTimeout(refreshCode, expiresInMs + 250);
+  } catch (e) { setTimeout(refreshCode, 3000); }
+}
+
+function tick() {
+  const pct = Math.max(0, Math.min(100, ((state.expiry - Date.now()) / WINDOW_MS) * 100)) + '%';
+  $('cdSmall').style.width = pct;
+  $('cdBig').style.width = pct;
+}
+
+$('copyBtn').onclick = async () => {
+  const link = location.origin + '/';
+  try { await navigator.clipboard.writeText(link); toast('הקישור הועתק: ' + link); }
+  catch (e) { toast('העתיקו את הכתובת: ' + link); }
+};
+
+// ============ live refresh ============
+function changed(key, value) {
+  const sig = JSON.stringify(value);
+  if (state.seen[key] === sig) return false;
+  state.seen[key] = sig;
+  return true;
+}
+
+async function refresh() {
+  try {
+    const [report, comments] = await Promise.all([api(base() + '/attendance'), api('/api/comments?sessionId=' + state.session.id)]);
+    state.report = report;
+    state.comments = comments;
+    if (changed('report', report)) renderAttendance();
+    if (changed('comments', comments)) renderComments();
+    if (state.poll) {
+      const results = await api('/api/polls/' + state.poll.id + '/results');
+      if (changed('poll', results)) renderPollResults(results);
+    }
+  } catch (e) { /* network hiccup: the next round will catch up */ }
+  setTimeout(refresh, 3000);
+}
+
+function renderAttendance() {
+  const r = state.report;
+  $('hdrCount').textContent = r.checkedIn;
+  $('hdrTotal').textContent = r.total;
+  $('projCount').textContent = r.checkedIn;
+  $('hdrMeter').style.width = (r.total ? Math.round((100 * r.checkedIn) / r.total) : 0) + '%';
+
+  const latest = r.rows.filter((x) => x.present).sort((a, b) => b.time.localeCompare(a.time))[0];
+  $('latest').textContent = latest ? 'אחרון: ' + latest.name + ' · ' + clock(latest.time) : 'עדיין אף אחד';
+
+  let note = null;
+  if (r.mismatch > 0) note = banner('warn', (r.mismatch === 1 ? 'רישום אחד' : r.mismatch + ' רישומים') + ' יותר מהאנשים בחדר (' + r.checkedIn + ' מול ' + r.headcount + '). בדקו את רשימת הכיתה למטה.');
+  else if (r.mismatch < 0) note = banner('info', r.mismatch === -1 ? 'אדם אחד בחדר עוד לא נרשם.' : -r.mismatch + ' אנשים בחדר עוד לא נרשמו.');
+  else if (r.mismatch === 0) note = banner('ok', 'מספר הרישומים תואם לספירה בחדר (' + r.headcount + ').');
+  $('mismatch').replaceChildren(...(note ? [note] : []));
+  renderRoster();
+}
+
+async function reloadReport() {
+  state.report = await api(base() + '/attendance');
+  state.seen.report = JSON.stringify(state.report);
+  renderAttendance();
+}
+
+// ============ head count ============
+$('headcountBtn').onclick = async () => {
+  try {
+    await api(base() + '/headcount', { count: Number($('headcount').value) });
+    toast('הספירה נשמרה');
+    await reloadReport();
+  } catch (e) { toast(e.message, true); }
+};
+
+$('photoToggle').onclick = () => {
+  const open = $('photoPanel').classList.toggle('hidden') === false;
+  $('photoToggle').setAttribute('aria-expanded', String(open));
+};
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = el('script', { src });
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('לא הצלחנו להוריד את מודל הספירה'));
+    document.head.appendChild(s);
+  });
+}
+let detector = null;
+let photo = null;
+$('photoInput').onchange = async (ev) => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  $('thumb').replaceChildren();
+  $('thumb').style.backgroundImage = 'url("' + url + '")';
+  $('photoName').textContent = file.name;
+  $('photoPreview').classList.add('hidden');
+  const status = el('span', { text: 'טוען את מודל הספירה…' });
+  $('photoNote').replaceChildren(el('div', { class: 'banner' }, el('span', { class: 'spinner' }), status));
+  try {
+    photo = new Image();
+    photo.src = url;
+    await photo.decode();
+    $('aiCountBtn').classList.toggle('hidden', !state.ai.configured);
+    if (!detector) {
+      if (!window.cocoSsd) {
+        await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs');
+        await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd');
+      }
+      detector = await cocoSsd.load();
+    }
+    // The photo is scanned piece by piece so that small people in the back rows are found too.
+    const { boxes, canvas } = await HeadCount.countPeople(photo, detector, (f) => { status.textContent = 'סורק את התמונה… ' + Math.round(f * 100) + '%'; });
+    $('headcount').value = boxes.length;
+    $('photoPreview').replaceChildren(canvas);
+    $('photoPreview').classList.remove('hidden');
+    $('photoNote').replaceChildren(banner('ok', 'נמצאו בערך ' + boxes.length + ' אנשים (כל מסגרת למטה היא אדם אחד). הוסיפו את מי שאין סביבו מסגרת, תקנו את המספר למעלה ולחצו „שמירת הספירה“.'));
+  } catch (e) {
+    $('photoNote').replaceChildren(banner('bad', e.message + '. הקלידו את המספר ידנית.'));
+  }
+};
+
+$('aiCountBtn').onclick = async () => {
+  if (!photo) return;
+  $('aiCountBtn').disabled = true;
+  try {
+    const { count } = await api('/api/headcount/ai', { image: HeadCount.toJpegDataUrl(photo) });
+    const boxes = $('headcount').value;
+    $('headcount').value = count;
+    $('photoNote').replaceChildren(banner('ok', 'מודל ה-AI ספר ' + count + ' אנשים' + (boxes ? ' (הספירה בדפדפן הייתה ' + boxes + ')' : '') + '. בדקו את המספר למעלה ולחצו „שמירת הספירה“.'));
+  } catch (e) { toast(e.message, true); }
+  $('aiCountBtn').disabled = false;
+};
+
+// ============ class list ============
+function renderRoster() {
+  const q = $('rosterSearch').value.trim().toLowerCase();
+  const rows = state.report.rows.filter((r) =>
+    (state.rosterFilter === 'all' || (state.rosterFilter === 'in') === r.present) && r.name.toLowerCase().includes(q));
+  $('roster').replaceChildren(...(rows.length ? rows.map((r) =>
+    el('div', { class: 'seat' + (r.present ? ' in' : '') },
+      el('div', { class: 'seat-name' }, r.name,
+        el('small', { text: r.present ? clock(r.time) + (r.method === 'manual' ? ' · סומן ידנית' : ' · טלפון') : 'נעדר' })),
+      el('button', { type: 'button', text: r.present ? 'ביטול' : 'סימון נוכחות', onclick: () => mark(r, !r.present) })))
+    : [el('div', { class: 'empty', style: 'grid-column:1/-1' }, el('b', { text: 'אין סטודנטים מתאימים' }))]));
+}
+async function mark(row, present) {
+  try {
+    await api(base() + '/manual', { studentId: row.id, present });
+    toast(present ? 'נוכחות נרשמה: ' + row.name : 'נוכחות בוטלה: ' + row.name);
+    await reloadReport();
+  } catch (e) { toast(e.message, true); }
+}
+$('rosterSearch').addEventListener('input', renderRoster);
+function segmented(id, onPick) {
+  $(id).querySelectorAll('button').forEach((b) => {
+    b.onclick = () => {
+      $(id).querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      onPick(b.dataset.f);
+    };
+  });
+}
+segmented('rosterSeg', (f) => { state.rosterFilter = f; renderRoster(); });
+segmented('commentSeg', (f) => { state.commentFilter = f; renderComments(); });
+
+// ============ comments ============
+function renderComments() {
+  const unread = state.comments.filter((c) => !c.read).length;
+  $('unreadBadge').textContent = unread;
+  $('unreadBadge').className = 'tag' + (unread ? '' : ' grey');
+  const items = state.comments
+    .filter((c) => state.commentFilter === 'all' || (state.commentFilter === 'question' ? c.type === 'question' : !c.read))
+    .slice().reverse();
+  if (!items.length) {
+    const none = !state.comments.length;
+    return $('feed').replaceChildren(el('div', { class: 'empty' }, icon('chat'),
+      el('b', { text: none ? 'אין הודעות עדיין' : 'אין הודעות בסינון הזה' }),
+      el('span', { text: none ? 'שאלות והצעות מהסטודנטים יופיעו כאן.' : 'נסו „הכל“.' })));
+  }
+  $('feed').replaceChildren(...items.map((c) =>
+    el('div', { class: 'note' + (c.read ? '' : ' unread') },
+      el('div', { class: 'note-head' },
+        el('div', { class: 'note-who' }, !c.read && el('span', { class: 'dot', style: 'background:var(--brand)' }), el('span', { text: c.name }),
+          el('small', { text: '· ' + clock(c.time) }), el('span', { class: 'tag ' + (c.type === 'question' ? '' : 'grey'), text: c.type === 'question' ? 'שאלה' : 'הצעה' })),
+        el('button', { class: 'link', type: 'button', text: c.read ? 'סימון כלא נקרא' : 'סימון כנקרא', onclick: () => setRead(c, !c.read) })),
+      el('p', { text: c.text }))));
+}
+async function setRead(comment, read) {
+  try {
+    await api('/api/comments/' + comment.id + '/read', { read });
+    comment.read = read;
+    state.seen.comments = JSON.stringify(state.comments);
+    renderComments();
+  } catch (e) { toast(e.message, true); }
+}
+
+// ============ poll ============
+function renderPollBuilder() {
+  $('pollOpts').replaceChildren(...state.pollOptions.map((value, i) =>
+    el('div', { class: 'opt-row' }, el('b', { text: (i + 1) + '.' }),
+      el('input', { class: 'input', value, maxlength: 120, placeholder: 'אפשרות ' + (i + 1), 'aria-label': 'אפשרות ' + (i + 1), oninput: (ev) => { state.pollOptions[i] = ev.target.value; } }),
+      state.pollOptions.length > 2 && el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'הסרת אפשרות ' + (i + 1), onclick: () => { state.pollOptions.splice(i, 1); renderPollBuilder(); } }, icon('x')))));
+  $('addOpt').classList.toggle('hidden', state.pollOptions.length >= 6);
+}
+$('addOpt').onclick = () => { state.pollOptions.push(''); renderPollBuilder(); $('pollOpts').querySelector('.opt-row:last-child input').focus(); };
+
+function pollMode(mode) { // 'draft' | 'live' | 'closed'
+  $('pollBuilder').classList.toggle('hidden', mode !== 'draft');
+  $('pollLive').classList.toggle('hidden', mode === 'draft');
+  $('askBtn').classList.toggle('hidden', mode !== 'draft');
+  $('endBtn').classList.toggle('hidden', mode !== 'live');
+  $('newPollBtn').classList.toggle('hidden', mode !== 'closed');
+  $('pollBadge').className = 'tag ' + (mode === 'live' ? 'ok' : 'grey');
+  $('pollBadge').replaceChildren(...(mode === 'live' ? [el('span', { class: 'dot live' }), 'פעיל'] : [mode === 'closed' ? 'סגור' : 'טיוטה']));
+}
+function showLivePoll(poll) {
+  state.poll = poll;
+  state.seen.poll = null;
+  $('liveQ').textContent = poll.question;
+  renderPollResults({ total: 0, options: poll.options.map((text) => ({ text, votes: 0 })) });
+  pollMode('live');
+}
+function renderPollResults(r) {
+  const top = Math.max(...r.options.map((o) => o.votes));
+  $('liveTotal').textContent = r.total;
+  $('liveBars').replaceChildren(...r.options.map((o) => {
+    const pct = r.total ? Math.round((100 * o.votes) / r.total) : 0;
+    const fill = el('i');
+    fill.style.width = pct + '%';
+    return el('div', {},
+      el('div', { class: 'bar-top' + (r.total && o.votes === top ? ' win' : '') }, el('span', { text: o.text }), el('span', { text: pct + '% (' + o.votes + ')' })),
+      el('div', { class: 'meter tall' }, fill));
+  }));
+}
+$('askBtn').onclick = async () => {
+  try {
+    showLivePoll(await api('/api/polls', { sessionId: state.session.id, question: $('pollQ').value, options: state.pollOptions }));
+    toast('הסקר מופיע עכשיו בטלפונים של הסטודנטים');
+  } catch (e) { toast(e.message, true); }
+};
+$('endBtn').onclick = async () => {
+  try {
+    await api('/api/polls/' + state.poll.id + '/close', {});
+    renderPollResults(await api('/api/polls/' + state.poll.id + '/results'));
+    state.poll = null;
+    pollMode('closed');
+  } catch (e) { toast(e.message, true); }
+};
+$('newPollBtn').onclick = () => {
+  $('pollQ').value = '';
+  state.pollOptions = ['', ''];
+  renderPollBuilder();
+  pollMode('draft');
+};
+
+// ============ AI ============
+function setAi(status) {
+  state.ai = status;
+  $('aiPill').className = 'pill ' + (status.configured ? 'ok' : 'warn');
+  $('aiDot').className = 'dot ' + (status.configured ? 'ok' : 'warn');
+  $('aiLabel').textContent = status.configured ? 'AI: ' + status.model : 'AI: לא מחובר';
+  $('aiUrl').value = status.url;
+  $('aiModel').value = status.model;
+}
+function openModal(id) { $(id).classList.remove('hidden'); }
+function closeModals() { document.querySelectorAll('.modal').forEach((m) => m.classList.add('hidden')); }
+document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (ev) => { if (ev.target === m || ev.target.closest('[data-close]')) closeModals(); }));
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeModals(); });
+$('aiPill').onclick = () => { $('aiMsg').replaceChildren(); openModal('aiModal'); };
+$('projectorBtn').onclick = $('qrSmall').onclick = () => { openModal('projector'); drawQr($('qrBig'), 300); };
+
+$('aiForm').onsubmit = async (ev) => {
+  ev.preventDefault();
+  try {
+    setAi(await api('/api/llm/config', { url: $('aiUrl').value, model: $('aiModel').value, key: $('aiKey').value }));
+    $('aiKey').value = '';
+    closeModals();
+    toast('ה-AI מחובר');
+  } catch (e) { $('aiMsg').replaceChildren(banner('bad', e.message + '.')); }
+};
+
+async function runAi(btnId, outId, copyId, path, body) {
+  if (!state.ai.configured) { toast('חברו קודם מודל AI', true); return $('aiPill').click(); }
+  const btn = $(btnId);
+  const out = $(outId);
+  btn.disabled = true;
+  out.classList.remove('hidden');
+  out.replaceChildren(el('div', { class: 'row' }, el('span', { class: 'spinner' }), el('span', { text: 'עובד על זה… זה יכול לקחת עד דקה.' })));
+  try {
+    const { text } = await api(path, body);
+    out.innerHTML = renderMarkdown(text); // renderMarkdown escapes everything first
+    out.dataset.raw = text;
+    $(copyId).classList.remove('hidden');
+  } catch (e) {
+    out.replaceChildren(banner('bad', e.message + '.'));
+    $(copyId).classList.add('hidden');
+  }
+  btn.disabled = false;
+}
+function copyOutput(outId) {
+  navigator.clipboard.writeText($(outId).dataset.raw || '').then(() => toast('הועתק'), () => toast('ההעתקה נכשלה', true));
+}
+$('summaryBtn').onclick = () => runAi('summaryBtn', 'summaryOut', 'summaryCopy', '/api/summary', { transcript: $('transcript').value });
+$('reviewBtn').onclick = () => runAi('reviewBtn', 'reviewOut', 'reviewCopy', '/api/review', { repos: $('repos').value.split('\n') });
+$('summaryCopy').onclick = () => copyOutput('summaryOut');
+$('reviewCopy').onclick = () => copyOutput('reviewOut');
+$('transcript').addEventListener('input', () => { $('transcriptCount').textContent = $('transcript').value.length.toLocaleString() + ' תווים'; });
+$('repos').addEventListener('input', () => {
+  const n = $('repos').value.split('\n').filter((l) => l.trim()).length;
+  $('repoCount').textContent = Math.min(n, 6) + ' / 6 מאגרים' + (n > 6 ? ' (קישורים נוספים לא ייבדקו)' : '');
+});
+
+// ============ export ============
+const download = (type) => { location.href = base() + '/export.' + type + '?pin=' + encodeURIComponent(state.pin); };
+$('exportBtn').onclick = () => download('xlsx');
+$('csvBtn').onclick = () => download('csv');
+</script>
+</body>
+</html>
